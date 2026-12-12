@@ -1,6 +1,6 @@
 
-const API_URL = "http://localhost:5000/api/tasks";
-const AUTH_URL = "http://localhost:5000/api/auth";
+const API_URL = "https://student-task-manager-0orv.onrender.com/api/tasks";
+const AUTH_URL = "https://student-task-manager-0orv.onrender.com/api/auth";
 
 const loginSection = document.getElementById("loginSection");
 const registerSection = document.getElementById("registerSection");
