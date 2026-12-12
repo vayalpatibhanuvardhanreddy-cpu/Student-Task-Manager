@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Student Task Manager</h1>
+        <p>Manage your daily tasks easily</p>
+    </header>
+
+    <main>
+
+        <!-- LOGIN SECTION -->
+        <section id="loginSection" class="task-container">
+            <h2>Login</h2>
+
+            <form id="loginForm">
+                <input type="email" id="loginEmail"
+                    placeholder="Enter your email" required>
+
+                <input type="password" id="loginPassword"
+                    placeholder="Enter your password" required>
+
+                <button type="submit">Login</button>
+            </form>
+
+            <p id="loginMessage"></p>
+
+            <p>
+                Don't have an account?
+                <button type="button" id="showRegister">
+                    Register
+                </button>
+            </p>
+        </section>
+
+        <!-- REGISTER SECTION -->
+        <section id="registerSection" class="task-container" hidden>
+            <h2>Create Account</h2>
+
+            <form id="registerForm">
+                <input type="text" id="registerName"
+                    placeholder="Enter your name" required>
+
+                <input type="email" id="registerEmail"
+                    placeholder="Enter your email" required>
+
+                <input type="password" id="registerPassword"
+                    placeholder="Create password" required>
+
+                <button type="submit">Create Account</button>
+            </form>
+
+            <p id="registerMessage"></p>
+
+            <p>
+                Already have an account?
+                <button type="button" id="showLogin">
+                    Login
+                </button>
+            </p>
+        </section>
+
+        <!-- TASK DASHBOARD -->
+        <section id="dashboardSection" class="task-container" hidden>
+
+            <h2>My Tasks</h2>
+
+            <p id="welcomeMessage"></p>
+
+            <!-- TASK STATISTICS -->
+            <div class="stats-container">
+
+                <div class="stat-card">
+                    <h3>Total Tasks</h3>
+                    <p id="totalTasks">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Completed</h3>
+                    <p id="completedTasks">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Pending</h3>
+                    <p id="pendingTasks">0</p>
+                </div>
+
+            </div>
+
+            <!-- ADD TASK -->
+            <div class="task-input-container">
+
+                <input type="text" id="taskInput"
+                    placeholder="Enter your task">
+
+                <label for="taskPriority">Priority</label>
+
+                <select id="taskPriority">
+                    <option value="Low">Low Priority</option>
+                    <option value="Medium" selected>Medium Priority</option>
+                    <option value="High">High Priority</option>
+                </select>
+
+                <button type="button" id="addButton">
+                    Add Task
+                </button>
+
+            </div>
+
+            <!-- TASK LIST -->
+            <ul id="taskList"></ul>
+
+            <!-- LOGOUT -->
+            <button type="button" id="logoutButton">
+                Logout
+            </button>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,80 @@
+
+@baseUrl = http://127.0.0.1:5000
+@token = PASTE_FRESH_LOGIN_TOKEN_HERE
+@taskId = PASTE_TASK_ID_HERE
+
+### REGISTER
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "test@gmail.com",
+  "password": "123456"
+}
+
+###
+
+### LOGIN
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "testuser123@gmail.com",
+  "password": "Test@12345"
+}
+
+###
+
+### TEST BACKEND
+GET {{baseUrl}}/
+
+###
+
+### GET TASKS
+GET {{baseUrl}}/api/tasks
+Authorization: Bearer {{token}}
+
+###
+
+### ADD NEW TASK
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "task": "Complete Student Task Manager Project"
+}
+
+###
+
+### UPDATE TASK
+PUT {{baseUrl}}/api/tasks/{{taskId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "task": "Complete Backend Project"
+}
+
+###
+
+### COMPLETE TASK
+PATCH {{baseUrl}}/api/tasks/{{taskId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "completed": true
+}
+
+###
+
+### DELETE TASK
+DELETE {{baseUrl}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+
+###
+
+### TEST WITHOUT TOKEN
+GET {{baseUrl}}/api/tasks
