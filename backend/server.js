@@ -22,7 +22,9 @@ app.use((req, res, next) => {
 
 // Home Route
 app.get("/", (req, res) => {
-    res.status(200).send("Student Task Manager Backend is Running!");
+    res.status(200).send(
+        "Student Task Manager Backend is Running!"
+    );
 });
 
 // Authentication Routes
@@ -176,11 +178,13 @@ app.delete("/api/tasks/:id", authMiddleware, async (req, res) => {
 // CONNECT MONGODB ATLAS AND START SERVER
 const startServer = async () => {
     try {
-        if (!process.env.MONGO_URI) {
-            throw new Error("MONGO_URI environment variable is missing");
+        if (!process.env.MONGODB_URI) {
+            throw new Error(
+                "MONGODB_URI environment variable is missing"
+            );
         }
 
-        await mongoose.connect(process.env.MONGO_URI);
+        await mongoose.connect(process.env.MONGODB_URI);
 
         console.log("MongoDB Atlas Connected Successfully");
 
@@ -189,7 +193,10 @@ const startServer = async () => {
         });
 
     } catch (error) {
-        console.error("MongoDB Connection Error:", error.message);
+        console.error(
+            "MongoDB Connection Error:",
+            error.message
+        );
         process.exit(1);
     }
 };
