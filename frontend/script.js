@@ -1,8 +1,13 @@
 
+/* ==========================================
+   STUDENT TASK MANAGER
+   COMPLETE FIXED SCRIPT.JS
+========================================== */
+
 const API_URL = "https://student-task-manager-0orv.onrender.com/api/tasks";
 const AUTH_URL = "https://student-task-manager-0orv.onrender.com/api/auth";
 
-// HTML ELEMENTS
+/* HTML ELEMENTS */
 const loginSection = document.getElementById("loginSection");
 const registerSection = document.getElementById("registerSection");
 const dashboardSection = document.getElementById("dashboardSection");
@@ -10,753 +15,1188 @@ const dashboardSection = document.getElementById("dashboardSection");
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
 
-const loginMessage = document.getElementById("loginMessage");
-const registerMessage = document.getElementById("registerMessage");
-const welcomeMessage = document.getElementById("welcomeMessage");
+const loginEmail = document.getElementById("loginEmail");
+const loginPassword = document.getElementById("loginPassword");
+const registerName = document.getElementById("registerName");
+const registerEmail = document.getElementById("registerEmail");
+const registerPassword = document.getElementById("registerPassword");
 
 const showRegister = document.getElementById("showRegister");
 const showLogin = document.getElementById("showLogin");
+
+const sidebar = document.getElementById("sidebar");
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+const sidebarClose = document.getElementById("sidebarClose");
+const menuToggle = document.getElementById("menuToggle");
+
+const profileToggle = document.getElementById("profileToggle");
+const profileDropdown = document.getElementById("profileDropdown");
+const profileAvatar = document.getElementById("profileAvatar");
+
+const accountName = document.getElementById("accountName");
+const accountEmail = document.getElementById("accountEmail");
+const sidebarUserName = document.getElementById("sidebarUserName");
+
+const myAccountButton = document.getElementById("myAccountButton");
 const logoutButton = document.getElementById("logoutButton");
 
-const taskInput = document.getElementById("taskInput");
-const taskPriorityInput = document.getElementById("taskPriority");
-const taskEndDate = document.getElementById("taskEndDate");
-const addButton = document.getElementById("addButton");
-const taskList = document.getElementById("taskList");
+const welcomeMessage = document.getElementById("welcomeMessage");
+
+const totalTasks = document.getElementById("totalTasks");
+const completedTasks = document.getElementById("completedTasks");
+const pendingTasks = document.getElementById("pendingTasks");
+
+const productivityValue =
+    document.getElementById("productivityValue") ||
+    document.getElementById("productivity");
 
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = document.getElementById("themeIcon");
 const themeText = document.getElementById("themeText");
 
+const notificationButton = document.getElementById("notificationButton");
+
+const taskInput = document.getElementById("taskInput");
+const taskPriority = document.getElementById("taskPriority");
+const taskEndDate = document.getElementById("taskEndDate");
+
+const addButton = document.getElementById("addButton");
 const taskSearch = document.getElementById("taskSearch");
 const taskFilter = document.getElementById("taskFilter");
-
-const sidebarUserName = document.getElementById("sidebarUserName");
-const productivityValue = document.getElementById("productivityValue");
-
-const notificationButton = document.getElementById("notificationButton");
+const taskList = document.getElementById("taskList");
 const deadlineMessage = document.getElementById("deadlineMessage");
 
+/* APPLICATION STATE */
+let currentUser = null;
+let authToken = localStorage.getItem("token");
 let tasks = [];
+let reminderInterval = null;
 
-// TOKEN
-function getToken() {
-    return localStorage.getItem("token");
+/* HELPER FUNCTIONS */
+function getTaskId(task) {
+    return task._id || task.id;
 }
 
-function getHeaders(json = false) {
+function getTaskName(task) {
+    return task.task || task.title || "";
+}
+
+function getTaskDate(task) {
+    return task.endDate || task.deadline || "";
+}
+
+function isTaskCompleted(task) {
+    return task.completed === true || task.status === "completed";
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return entities[character];
+    });
+}
+
+function getDateOnly(dateValue) {
+    if (!dateValue) return null;
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) return null;
+
+    return new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate()
+    );
+}
+
+function formatDate(dateValue) {
+    const date = getDateOnly(dateValue);
+
+    if (!date) return "No deadline";
+
+    return date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function getToday() {
+    const today = new Date();
+
+    return new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate()
+    );
+}
+
+function getDaysDifference(dateValue) {
+    const targetDate = getDateOnly(dateValue);
+
+    if (!targetDate) return null;
+
+    return Math.round(
+        (targetDate.getTime() - getToday().getTime()) /
+        (1000 * 60 * 60 * 24)
+    );
+}
+
+function getInitials(name) {
+    if (!name) return "U";
+
+    return name.trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => part.charAt(0).toUpperCase())
+        .join("");
+}
+
+/* API REQUEST HELPER */
+async function apiRequest(url, options = {}) {
     const headers = {
-        Authorization: `Bearer ${getToken()}`
+        ...(options.headers || {})
     };
 
-    if (json) {
+    if (options.body && !headers["Content-Type"]) {
         headers["Content-Type"] = "application/json";
     }
 
-    return headers;
-}
-
-// DATE HELPERS
-function getTodayDate() {
-    const today = new Date();
-
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-}
-
-function getTaskDeadline(task) {
-    if (!task.endDate) return "";
-
-    return String(task.endDate).slice(0, 10);
-}
-
-function formatDeadline(dateString) {
-    if (!dateString) return "No deadline";
-
-    const [year, month, day] = dateString.split("-");
-
-    return `${day}-${month}-${year}`;
-}
-
-function getDeadlineStatus(task) {
-    if (!task.endDate || task.completed) return "";
-
-    const today = getTodayDate();
-    const deadline = getTaskDeadline(task);
-
-    if (deadline < today) return "Overdue";
-    if (deadline === today) return "Due Today";
-
-    const todayTime = Date.parse(`${today}T00:00:00Z`);
-    const deadlineTime = Date.parse(`${deadline}T00:00:00Z`);
-
-    const daysLeft = Math.round(
-        (deadlineTime - todayTime) / (1000 * 60 * 60 * 24)
-    );
-
-    if (daysLeft === 1) return "Due Tomorrow";
-
-    return `${daysLeft} days left`;
-}
-
-// THEME MANAGEMENT
-function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("theme", theme);
-
-    if (theme === "dark") {
-        themeIcon.textContent = "☀️";
-        themeText.textContent = "Light Mode";
-    } else {
-        themeIcon.textContent = "🌙";
-        themeText.textContent = "Dark Mode";
+    if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
     }
+
+    const response = await fetch(url, {
+        ...options,
+        headers
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            data.message ||
+            data.error ||
+            `Request failed (${response.status})`
+        );
+    }
+
+    return data;
 }
 
-function initializeTheme() {
-    const savedTheme = localStorage.getItem("theme") || "light";
-    applyTheme(savedTheme);
-}
-
-themeToggle.addEventListener("click", function() {
-    const currentTheme =
-        document.documentElement.getAttribute("data-theme");
-
-    applyTheme(currentTheme === "dark" ? "light" : "dark");
-});
-
-initializeTheme();
-
-// SHOW PAGES
+/* PAGE NAVIGATION */
 function showLoginPage() {
     loginSection.hidden = false;
     registerSection.hidden = true;
     dashboardSection.hidden = true;
+
+    closeSidebar();
+    closeProfileDropdown();
 }
 
 function showRegisterPage() {
     loginSection.hidden = true;
     registerSection.hidden = false;
     dashboardSection.hidden = true;
+
+    closeSidebar();
+    closeProfileDropdown();
 }
 
-function showDashboard(user) {
+function showDashboard() {
     loginSection.hidden = true;
     registerSection.hidden = true;
     dashboardSection.hidden = false;
 
-    const name = user?.name || "Student";
-
-    welcomeMessage.textContent = `Welcome, ${name}!`;
-    sidebarUserName.textContent = name;
+    updateUserDetails();
 }
 
-showRegister.addEventListener("click", showRegisterPage);
-showLogin.addEventListener("click", showLoginPage);
+/* USER DETAILS */
+function updateUserDetails() {
+    if (!currentUser) return;
 
-// REGISTER
-registerForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
+    const name =
+        currentUser.name ||
+        currentUser.username ||
+        "Student";
 
-    const name = document.getElementById("registerName").value.trim();
-    const email = document.getElementById("registerEmail").value.trim();
-    const password = document.getElementById("registerPassword").value;
+    const email = currentUser.email || "";
 
-    try {
-        const response = await fetch(`${AUTH_URL}/register`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ name, email, password })
-        });
+    if (accountName) accountName.textContent = name;
+    if (accountEmail) accountEmail.textContent = email;
+    if (sidebarUserName) sidebarUserName.textContent = name;
+    if (profileAvatar) profileAvatar.textContent = getInitials(name);
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.message || "Registration failed");
-        }
-
-        registerMessage.textContent =
-            "Registration successful! Please login.";
-
-        registerForm.reset();
-
-        setTimeout(showLoginPage, 1000);
-
-    } catch (error) {
-        registerMessage.textContent = error.message;
+    if (welcomeMessage) {
+        welcomeMessage.textContent = `Welcome, ${name}!`;
     }
-});
+}
 
-// LOGIN
-loginForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
+/* REGISTER */
+if (showRegister) {
+    showRegister.addEventListener("click", showRegisterPage);
+}
 
-    const email = document.getElementById("loginEmail").value.trim();
-    const password = document.getElementById("loginPassword").value;
+if (showLogin) {
+    showLogin.addEventListener("click", showLoginPage);
+}
 
-    try {
-        const response = await fetch(`${AUTH_URL}/login`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ email, password })
-        });
+if (registerForm) {
+    registerForm.addEventListener("submit", async event => {
+        event.preventDefault();
 
-        const data = await response.json();
+        const name = registerName.value.trim();
+        const email = registerEmail.value.trim();
+        const password = registerPassword.value;
 
-        if (!response.ok) {
-            throw new Error(data.message || "Login failed");
-        }
-
-        if (!data.token) {
-            throw new Error("Login response lo token ledu.");
-        }
-
-        localStorage.setItem("token", data.token);
-
-        if (data.user) {
-            localStorage.setItem("user", JSON.stringify(data.user));
-        }
-
-        loginForm.reset();
-
-        showDashboard(data.user || {});
-        await loadTasks();
-
-    } catch (error) {
-        console.error("Login Error:", error);
-        loginMessage.textContent = error.message;
-    }
-});
-
-// LOGOUT
-logoutButton.addEventListener("click", function() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    tasks = [];
-    taskList.innerHTML = "";
-
-    document.getElementById("totalTasks").textContent = "0";
-    document.getElementById("completedTasks").textContent = "0";
-    document.getElementById("pendingTasks").textContent = "0";
-
-    productivityValue.textContent = "0%";
-
-    if (taskSearch) taskSearch.value = "";
-    if (taskFilter) taskFilter.value = "All";
-
-    if (taskInput) taskInput.value = "";
-    if (taskEndDate) taskEndDate.value = "";
-
-    loginMessage.textContent = "";
-    registerMessage.textContent = "";
-
-    showLoginPage();
-});
-
-// BROWSER NOTIFICATION PERMISSION
-if (notificationButton) {
-    notificationButton.addEventListener("click", async function() {
-        if (!("Notification" in window)) {
-            alert("This browser does not support notifications.");
+        if (!name || !email || !password) {
+            alert("Please fill all fields.");
             return;
+        }
+
+        const submitButton = registerForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "Creating Account...";
         }
 
         try {
-            const permission = await Notification.requestPermission();
+            const data = await apiRequest(`${AUTH_URL}/register`, {
+                method: "POST",
+                body: JSON.stringify({ name, email, password })
+            });
 
-            if (permission === "granted") {
-                notificationButton.textContent = "🔔 Notifications Enabled";
-                alert("Browser notifications enabled successfully!");
-                checkBrowserReminders();
-            } else {
-                alert("Notification permission was not granted.");
-            }
-        } catch (error) {
-            alert("Unable to enable notifications.");
-        }
-    });
+            alert(data.message || "Registration successful!");
 
-    if ("Notification" in window && Notification.permission === "granted") {
-        notificationButton.textContent = "🔔 Notifications Enabled";
-    }
-}
-
-// SEND BROWSER NOTIFICATION
-function sendBrowserNotification(title, message) {
-    if (
-        !("Notification" in window) ||
-        Notification.permission !== "granted"
-    ) {
-        return;
-    }
-
-    new Notification(title, {
-        body: message
-    });
-}
-
-// CHECK BROWSER REMINDERS
-function checkBrowserReminders() {
-    if (
-        !getToken() ||
-        !("Notification" in window) ||
-        Notification.permission !== "granted"
-    ) {
-        return;
-    }
-
-    const today = getTodayDate();
-
-    tasks.forEach(function(task) {
-        if (task.completed || !task.endDate) return;
-
-        const deadline = getTaskDeadline(task);
-        const notificationKey = `taskReminder_${task._id}_${today}`;
-
-        if (localStorage.getItem(notificationKey)) return;
-
-        let title = "";
-        let message = "";
-
-        if (deadline < today) {
-            title = "⚠️ Overdue Task";
-            message = `${task.task} is overdue! Please complete it.`;
-        } else if (deadline === today) {
-            title = "📅 Task Due Today";
-            message = `${task.task} is due today.`;
-        } else {
-            const todayTime = Date.parse(`${today}T00:00:00Z`);
-            const deadlineTime = Date.parse(`${deadline}T00:00:00Z`);
-
-            const daysLeft = Math.round(
-                (deadlineTime - todayTime) / (1000 * 60 * 60 * 24)
-            );
-
-            if (daysLeft === 1) {
-                title = "⏰ Task Due Tomorrow";
-                message = `${task.task} is due tomorrow.`;
-            }
-        }
-
-        if (title) {
-            sendBrowserNotification(title, message);
-            localStorage.setItem(notificationKey, "sent");
-        }
-    });
-}
-
-// DISPLAY TASKS AND STATISTICS - PREMIUM DESIGN
-function displayTasks() {
-    taskList.innerHTML = "";
-
-    const total = tasks.length;
-
-    const completed = tasks.filter(
-        task => task.completed === true
-    ).length;
-
-    const pending = total - completed;
-
-    const productivity = total === 0
-        ? 0
-        : Math.round((completed / total) * 100);
-
-    document.getElementById("totalTasks").textContent = total;
-    document.getElementById("completedTasks").textContent = completed;
-    document.getElementById("pendingTasks").textContent = pending;
-
-    productivityValue.textContent = `${productivity}%`;
-
-    const searchText = taskSearch
-        ? taskSearch.value.trim().toLowerCase()
-        : "";
-
-    const filterValue = taskFilter
-        ? taskFilter.value
-        : "All";
-
-    const filteredTasks = tasks.filter(task => {
-        const matchesSearch = task.task
-            .toLowerCase()
-            .includes(searchText);
-
-        const matchesFilter =
-            filterValue === "All" ||
-            (filterValue === "Completed" && task.completed) ||
-            (filterValue === "Pending" && !task.completed);
-
-        return matchesSearch && matchesFilter;
-    });
-
-    if (filteredTasks.length === 0) {
-        const emptyMessage = document.createElement("li");
-
-        emptyMessage.className = "empty-task-message";
-
-        emptyMessage.textContent = total === 0
-            ? "✨ No tasks yet. Add your first task!"
-            : "🔍 No matching tasks found.";
-
-        taskList.appendChild(emptyMessage);
-        return;
-    }
-
-    filteredTasks.forEach(function(task) {
-        const li = document.createElement("li");
-
-        li.className = `task-card ${task.completed ? "task-completed" : ""}`;
-
-        // TASK CONTENT
-        const content = document.createElement("div");
-        content.className = "task-card-main";
-
-        const topRow = document.createElement("div");
-        topRow.className = "task-card-top";
-
-        const title = document.createElement("strong");
-        title.className = "task-title";
-        title.textContent = task.task;
-
-        const priority = task.priority || "Medium";
-
-        const priorityBadge = document.createElement("span");
-        priorityBadge.className =
-            `priority-badge priority-${priority.toLowerCase()}`;
-
-        priorityBadge.textContent = `${priority} Priority`;
-
-        topRow.appendChild(title);
-        topRow.appendChild(priorityBadge);
-
-        content.appendChild(topRow);
-
-        // DEADLINE
-        const deadlineRow = document.createElement("div");
-        deadlineRow.className = "task-deadline";
-
-        const deadlineText = document.createElement("span");
-        deadlineText.className = "deadline-date";
-
-        if (task.endDate) {
-            const deadline = getTaskDeadline(task);
-            const status = getDeadlineStatus(task);
-
-            deadlineText.textContent = `📅 ${formatDeadline(deadline)}`;
-
-            const statusBadge = document.createElement("span");
-            statusBadge.className = "deadline-status";
-
-            if (task.completed) {
-                statusBadge.classList.add("status-completed");
-                statusBadge.textContent = "✓ Completed";
-            } else {
-                statusBadge.textContent = status;
-
-                if (status === "Overdue") {
-                    statusBadge.classList.add("status-overdue");
-                } else if (
-                    status === "Due Today" ||
-                    status === "Due Tomorrow"
-                ) {
-                    statusBadge.classList.add("status-warning");
-                } else {
-                    statusBadge.classList.add("status-normal");
-                }
-            }
-
-            deadlineRow.appendChild(deadlineText);
-            deadlineRow.appendChild(statusBadge);
-
-        } else {
-            deadlineText.textContent = "📅 No deadline";
-            deadlineRow.appendChild(deadlineText);
-        }
-
-        content.appendChild(deadlineRow);
-        li.appendChild(content);
-
-        // ACTION BUTTONS
-        const actions = document.createElement("div");
-        actions.className = "task-actions";
-
-        // EDIT BUTTON
-        const editButton = document.createElement("button");
-
-        editButton.type = "button";
-        editButton.className = "task-btn btn-edit";
-        editButton.textContent = "✏️ Edit";
-
-        editButton.addEventListener("click", async function() {
-            const newTask = prompt("Edit task:", task.task);
-
-            if (newTask === null || newTask.trim() === "") return;
-
-            const newPriority = prompt(
-                "Enter priority: Low, Medium, or High",
-                priority
-            );
-
-            if (newPriority === null) return;
-
-            const selectedPriority = newPriority.trim();
-
-            if (!["Low", "Medium", "High"].includes(selectedPriority)) {
-                alert("Priority must be Low, Medium, or High.");
-                return;
-            }
-
-            const currentDeadline = getTaskDeadline(task);
-
-            const newDeadline = prompt(
-                "Enter deadline (YYYY-MM-DD). Leave blank to remove deadline:",
-                currentDeadline
-            );
-
-            if (newDeadline === null) return;
-
-            const selectedDeadline = newDeadline.trim();
-
-            if (
-                selectedDeadline &&
-                !/^\d{4}-\d{2}-\d{2}$/.test(selectedDeadline)
-            ) {
-                alert("Please enter the date in YYYY-MM-DD format.");
-                return;
-            }
-
-            try {
-                const response = await fetch(`${API_URL}/${task._id}`, {
-                    method: "PUT",
-                    headers: getHeaders(true),
-                    body: JSON.stringify({
-                        task: newTask.trim(),
-                        priority: selectedPriority,
-                        endDate: selectedDeadline || null
-                    })
-                });
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.message || "Task update failed");
-                }
-
-                await loadTasks();
-                alert("Task updated successfully!");
-
-            } catch (error) {
-                alert(error.message);
-            }
-        });
-
-        // COMPLETE / UNDO BUTTON
-        const completeButton = document.createElement("button");
-
-        completeButton.type = "button";
-        completeButton.className = "task-btn btn-complete";
-
-        completeButton.textContent = task.completed
-            ? "↩ Undo"
-            : "✓ Complete";
-
-        completeButton.addEventListener("click", async function() {
-            try {
-                const response = await fetch(`${API_URL}/${task._id}`, {
-                    method: "PATCH",
-                    headers: getHeaders(true),
-                    body: JSON.stringify({
-                        completed: !task.completed
-                    })
-                });
-
-                if (!response.ok) {
-                    throw new Error("Task status update failed");
-                }
-
-                await loadTasks();
-
-            } catch (error) {
-                alert(error.message);
-            }
-        });
-
-        // DELETE BUTTON
-        const deleteButton = document.createElement("button");
-
-        deleteButton.type = "button";
-        deleteButton.className = "task-btn btn-delete";
-        deleteButton.textContent = "🗑 Delete";
-
-        deleteButton.addEventListener("click", async function() {
-            if (!confirm("Are you sure you want to delete this task?")) {
-                return;
-            }
-
-            try {
-                const response = await fetch(`${API_URL}/${task._id}`, {
-                    method: "DELETE",
-                    headers: getHeaders()
-                });
-
-                if (!response.ok) {
-                    throw new Error("Task delete failed");
-                }
-
-                await loadTasks();
-                alert("Task deleted successfully!");
-
-            } catch (error) {
-                alert(error.message);
-            }
-        });
-
-        actions.appendChild(editButton);
-        actions.appendChild(completeButton);
-        actions.appendChild(deleteButton);
-
-        li.appendChild(actions);
-
-        taskList.appendChild(li);
-    });
-}
-
-// SEARCH EVENTS
-if (taskSearch) {
-    taskSearch.addEventListener("input", displayTasks);
-}
-
-// FILTER EVENTS
-if (taskFilter) {
-    taskFilter.addEventListener("change", displayTasks);
-}
-
-// LOAD TASKS
-async function loadTasks() {
-    if (!getToken()) return;
-
-    try {
-        const response = await fetch(API_URL, {
-            method: "GET",
-            headers: getHeaders()
-        });
-
-        if (response.status === 401 || response.status === 403) {
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
-
+            registerForm.reset();
             showLoginPage();
-            alert("Session expired. Please login again.");
+            loginEmail.value = email;
+
+        } catch (error) {
+            alert(error.message || "Registration failed.");
+
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = "Create Account";
+            }
+        }
+    });
+}
+
+/* LOGIN */
+if (loginForm) {
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const email = loginEmail.value.trim();
+        const password = loginPassword.value;
+
+        if (!email || !password) {
+            alert("Please enter email and password.");
             return;
         }
 
-        if (!response.ok) {
-            throw new Error("Unable to load tasks");
+        const submitButton = loginForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "Logging in...";
         }
 
-        tasks = await response.json();
+        try {
+            const data = await apiRequest(`${AUTH_URL}/login`, {
+                method: "POST",
+                body: JSON.stringify({ email, password })
+            });
 
-        console.log("Tasks received from backend:", tasks);
+            const token =
+                data.token ||
+                data.accessToken ||
+                data.user?.token;
 
-        displayTasks();
-        checkBrowserReminders();
+            if (!token) {
+                throw new Error("Login response did not contain a token.");
+            }
 
-    } catch (error) {
-        console.error("Backend Error:", error);
-        alert("Unable to load tasks. Check backend connection.");
+            authToken = token;
+            localStorage.setItem("token", authToken);
+
+            currentUser = data.user || data;
+
+            if (currentUser.token) {
+                delete currentUser.token;
+            }
+
+            localStorage.setItem("user", JSON.stringify(currentUser));
+
+            loginForm.reset();
+            showDashboard();
+
+            await loadTasks();
+            startReminderSystem();
+
+        } catch (error) {
+            alert(error.message || "Login failed.");
+
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = "Login to Dashboard";
+            }
+        }
+    });
+}
+
+/* LOGOUT */
+function logout() {
+    authToken = null;
+    currentUser = null;
+    tasks = [];
+
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    stopReminderSystem();
+
+    closeProfileDropdown();
+    closeSidebar();
+    showLoginPage();
+
+    if (loginForm) loginForm.reset();
+    if (taskList) taskList.innerHTML = "";
+}
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", logout);
+}
+
+/* PROFILE DROPDOWN */
+function openProfileDropdown() {
+    if (!profileDropdown) return;
+
+    profileDropdown.hidden = false;
+
+    const wrapper = profileToggle?.closest(
+        ".profile-dropdown-wrapper"
+    );
+
+    if (wrapper) wrapper.classList.add("open");
+
+    if (profileToggle) {
+        profileToggle.setAttribute("aria-expanded", "true");
     }
 }
 
-// ADD TASK
-addButton.addEventListener("click", async function() {
-    const task = taskInput.value.trim();
-    const priority = taskPriorityInput.value;
+function closeProfileDropdown() {
+    if (!profileDropdown) return;
+
+    profileDropdown.hidden = true;
+
+    const wrapper = profileToggle?.closest(
+        ".profile-dropdown-wrapper"
+    );
+
+    if (wrapper) wrapper.classList.remove("open");
+
+    if (profileToggle) {
+        profileToggle.setAttribute("aria-expanded", "false");
+    }
+}
+
+function toggleProfileDropdown() {
+    if (!profileDropdown) return;
+
+    if (profileDropdown.hidden) {
+        openProfileDropdown();
+    } else {
+        closeProfileDropdown();
+    }
+}
+
+if (profileToggle) {
+    profileToggle.addEventListener("click", event => {
+        event.stopPropagation();
+        toggleProfileDropdown();
+    });
+}
+
+if (profileDropdown) {
+    profileDropdown.addEventListener("click", event => {
+        event.stopPropagation();
+    });
+}
+
+document.addEventListener("click", event => {
+    const wrapper = profileToggle?.closest(
+        ".profile-dropdown-wrapper"
+    );
+
+    if (wrapper && !wrapper.contains(event.target)) {
+        closeProfileDropdown();
+    }
+});
+
+if (myAccountButton) {
+    myAccountButton.addEventListener("click", () => {
+        closeProfileDropdown();
+
+        const name =
+            currentUser?.name ||
+            currentUser?.username ||
+            "Student";
+
+        const email = currentUser?.email || "";
+
+        alert(`MY ACCOUNT\n\nName: ${name}\nEmail: ${email}`);
+    });
+}
+
+/* HAMBURGER SIDEBAR */
+function openSidebar() {
+    if (!sidebar) return;
+
+    sidebar.classList.add("sidebar-open");
+
+    if (sidebarOverlay) {
+        sidebarOverlay.classList.add("overlay-visible");
+    }
+
+    if (menuToggle) {
+        menuToggle.setAttribute("aria-expanded", "true");
+    }
+}
+
+function closeSidebar() {
+    if (!sidebar) return;
+
+    sidebar.classList.remove("sidebar-open");
+
+    if (sidebarOverlay) {
+        sidebarOverlay.classList.remove("overlay-visible");
+    }
+
+    if (menuToggle) {
+        menuToggle.setAttribute("aria-expanded", "false");
+    }
+}
+
+function toggleSidebar() {
+    if (!sidebar) return;
+
+    sidebar.classList.contains("sidebar-open")
+        ? closeSidebar()
+        : openSidebar();
+}
+
+if (menuToggle) {
+    menuToggle.addEventListener("click", toggleSidebar);
+}
+
+if (sidebarClose) {
+    sidebarClose.addEventListener("click", closeSidebar);
+}
+
+if (sidebarOverlay) {
+    sidebarOverlay.addEventListener("click", closeSidebar);
+}
+
+document.querySelectorAll(".nav-item").forEach(item => {
+    item.addEventListener("click", () => {
+        closeSidebar();
+
+        document.querySelectorAll(".nav-item").forEach(nav => {
+            nav.classList.remove("active");
+        });
+
+        item.classList.add("active");
+    });
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        closeSidebar();
+        closeProfileDropdown();
+    }
+});
+
+/* THEME MANAGEMENT */
+function applyTheme(theme) {
+    const darkMode = theme === "dark";
+
+    document.documentElement.setAttribute(
+        "data-theme",
+        darkMode ? "dark" : "light"
+    );
+
+    document.body.classList.toggle("dark-mode", darkMode);
+
+    if (themeIcon) {
+        themeIcon.textContent = darkMode ? "☀️" : "🌙";
+    }
+
+    if (themeText) {
+        themeText.textContent = darkMode ? "Light Mode" : "Dark Mode";
+    }
+
+    if (themeToggle) {
+        themeToggle.setAttribute(
+            "aria-label",
+            darkMode ? "Switch to light mode" : "Switch to dark mode"
+        );
+    }
+
+    localStorage.setItem("theme", theme);
+}
+
+applyTheme(localStorage.getItem("theme") || "light");
+
+if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+        const currentTheme =
+            document.documentElement.getAttribute("data-theme");
+
+        applyTheme(currentTheme === "dark" ? "light" : "dark");
+    });
+}
+
+/* LOAD TASKS */
+async function loadTasks() {
+    try {
+        const data = await apiRequest(API_URL);
+
+        if (Array.isArray(data)) {
+            tasks = data;
+        } else if (Array.isArray(data.tasks)) {
+            tasks = data.tasks;
+        } else {
+            tasks = [];
+        }
+
+        renderTasks();
+        updateStatistics();
+        updateDeadlineMessage();
+
+    } catch (error) {
+        console.error("Task loading error:", error);
+
+        if (taskList) {
+            taskList.innerHTML = `
+                <li>
+                    <div class="empty-task-message">
+                        Unable to load tasks. Please refresh and try again.
+                    </div>
+                </li>
+            `;
+        }
+    }
+}
+
+/* ADD TASK */
+async function addTask() {
+    if (!taskInput) return;
+
+    const taskName = taskInput.value.trim();
+    const priority = taskPriority ? taskPriority.value : "Medium";
     const endDate = taskEndDate ? taskEndDate.value : "";
 
-    if (!task) {
-        alert("Please enter a task!");
+    if (!taskName) {
+        alert("Please enter a task.");
         taskInput.focus();
         return;
     }
 
-    if (endDate && endDate < getTodayDate()) {
-        alert("Please select today or a future deadline.");
-        return;
+    if (endDate) {
+        const selectedDate = getDateOnly(endDate);
+
+        if (!selectedDate || selectedDate < getToday()) {
+            alert("Please select today or a future date.");
+            return;
+        }
+    }
+
+    const payload = {
+        task: taskName,
+        priority,
+        endDate: endDate || null,
+        completed: false
+    };
+
+    if (addButton) {
+        addButton.disabled = true;
+        addButton.textContent = "Adding...";
     }
 
     try {
-        const response = await fetch(API_URL, {
+        await apiRequest(API_URL, {
             method: "POST",
-            headers: getHeaders(true),
-            body: JSON.stringify({
-                task: task,
-                priority: priority,
-                endDate: endDate || null
-            })
+            body: JSON.stringify(payload)
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.message || "Task addition failed");
-        }
-
         taskInput.value = "";
-        taskPriorityInput.value = "Medium";
 
         if (taskEndDate) taskEndDate.value = "";
-
-        if (deadlineMessage) {
-            deadlineMessage.textContent = "";
-        }
+        if (taskPriority) taskPriority.value = "Medium";
 
         await loadTasks();
 
     } catch (error) {
-        console.error("Add Task Error:", error);
-        alert(error.message);
-    }
-});
+        alert(error.message || "Unable to add task.");
 
-// SET MINIMUM DEADLINE DATE
-if (taskEndDate) {
-    taskEndDate.min = getTodayDate();
+    } finally {
+        if (addButton) {
+            addButton.disabled = false;
+            addButton.textContent = "+ Add Task";
+        }
+    }
 }
 
-// CHECK LOGIN
-function checkLogin() {
-    const token = getToken();
+if (addButton) {
+    addButton.addEventListener("click", addTask);
+}
 
-    if (token) {
-        let user = {};
+if (taskInput) {
+    taskInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            addTask();
+        }
+    });
+}
 
-        try {
-            user = JSON.parse(localStorage.getItem("user")) || {};
-        } catch (error) {
-            user = {};
+/* DEADLINE STATUS */
+function getDeadlineHTML(task) {
+    const deadline = getTaskDate(task);
+
+    if (!deadline) return "";
+
+    const days = getDaysDifference(deadline);
+
+    let statusClass = "status-normal";
+    let statusText = "";
+
+    if (isTaskCompleted(task)) {
+        statusClass = "status-completed";
+        statusText = "Completed";
+    } else if (days < 0) {
+        statusClass = "status-overdue";
+        statusText = "Overdue";
+    } else if (days === 0) {
+        statusClass = "status-warning";
+        statusText = "Due Today";
+    } else if (days === 1) {
+        statusClass = "status-warning";
+        statusText = "Due Tomorrow";
+    } else {
+        statusText = `${days} days left`;
+    }
+
+    return `
+        <div class="task-deadline">
+            <span>📅</span>
+            <span class="deadline-date">${formatDate(deadline)}</span>
+            <span class="deadline-status ${statusClass}">
+                ${statusText}
+            </span>
+        </div>
+    `;
+}
+
+/* RENDER TASKS */
+function renderTasks() {
+    if (!taskList) return;
+
+    const searchText = taskSearch
+        ? taskSearch.value.toLowerCase().trim()
+        : "";
+
+    const filterValue = taskFilter
+        ? taskFilter.value.toLowerCase()
+        : "all";
+
+    const filteredTasks = tasks.filter(task => {
+        const taskName = getTaskName(task).toLowerCase();
+
+        const matchesSearch = taskName.includes(searchText);
+
+        let matchesFilter = true;
+
+        if (filterValue === "completed") {
+            matchesFilter = isTaskCompleted(task);
+        } else if (filterValue === "pending") {
+            matchesFilter = !isTaskCompleted(task);
+        } else if (["high", "medium", "low"].includes(filterValue)) {
+            matchesFilter =
+                String(task.priority).toLowerCase() === filterValue;
         }
 
-        showDashboard(user);
-        loadTasks();
+        return matchesSearch && matchesFilter;
+    });
 
-    } else {
-        showLoginPage();
+    taskList.innerHTML = "";
+
+    if (filteredTasks.length === 0) {
+        const emptyItem = document.createElement("li");
+
+        emptyItem.innerHTML = `
+            <div class="empty-task-message">
+                <div style="font-size:30px;margin-bottom:10px;">📝</div>
+                <strong>No tasks found</strong>
+                <p style="margin-top:6px;">
+                    Add a new task or change your search.
+                </p>
+            </div>
+        `;
+
+        taskList.appendChild(emptyItem);
+        return;
+    }
+
+    filteredTasks.forEach(task => {
+        const taskItem = document.createElement("li");
+        const completed = isTaskCompleted(task);
+
+        const priority = String(
+            task.priority || "Medium"
+        ).toLowerCase();
+
+        const safePriority = ["high", "medium", "low"].includes(priority)
+            ? priority
+            : "medium";
+
+        const taskId = getTaskId(task);
+        const title = escapeHTML(getTaskName(task) || "Untitled Task");
+
+        const deadlineHTML = getTaskDate(task)
+            ? getDeadlineHTML(task)
+            : "";
+
+        taskItem.innerHTML = `
+            <div class="task-card">
+                <div class="task-card-main">
+                    <div class="task-card-top">
+
+                        <h3 class="task-title ${
+                            completed ? "task-completed" : ""
+                        }">
+                            ${title}
+                        </h3>
+
+                        <span class="priority-badge priority-${safePriority}">
+                            ${safePriority.toUpperCase()} PRIORITY
+                        </span>
+
+                        ${deadlineHTML}
+                    </div>
+
+                    <div class="task-actions">
+
+                        <button
+                            type="button"
+                            class="task-btn btn-edit"
+                            data-action="edit"
+                            data-id="${escapeHTML(taskId)}"
+                            title="Edit task"
+                        >✏️</button>
+
+                        <button
+                            type="button"
+                            class="task-btn btn-complete"
+                            data-action="complete"
+                            data-id="${escapeHTML(taskId)}"
+                            title="${completed ? "Mark pending" : "Complete task"}"
+                        >${completed ? "↩️" : "✓"}</button>
+
+                        <button
+                            type="button"
+                            class="task-btn btn-delete"
+                            data-action="delete"
+                            data-id="${escapeHTML(taskId)}"
+                            title="Delete task"
+                        >🗑️</button>
+
+                    </div>
+                </div>
+            </div>
+        `;
+
+        taskList.appendChild(taskItem);
+    });
+}
+
+/* TASK LIST ACTIONS */
+if (taskList) {
+    taskList.addEventListener("click", async event => {
+        const button = event.target.closest("button[data-action]");
+
+        if (!button || !taskList.contains(button)) return;
+
+        const action = button.dataset.action;
+        const taskId = button.dataset.id;
+
+        const task = tasks.find(item =>
+            String(getTaskId(item)) === String(taskId)
+        );
+
+        if (!task) {
+            alert("Task not found. Please refresh the page.");
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+            if (action === "edit") {
+                await editTask(task);
+            } else if (action === "complete") {
+                await toggleTaskCompletion(task);
+            } else if (action === "delete") {
+                await deleteTask(task);
+            }
+        } finally {
+            if (button.isConnected) button.disabled = false;
+        }
+    });
+}
+
+/* EDIT TASK */
+async function editTask(task) {
+    const updatedTitle = prompt(
+        "Edit your task:",
+        getTaskName(task)
+    );
+
+    if (updatedTitle === null) return;
+
+    const taskName = updatedTitle.trim();
+
+    if (!taskName) {
+        alert("Task title cannot be empty.");
+        return;
+    }
+
+    const updatedPriority = prompt(
+        "Enter priority: High, Medium, or Low",
+        task.priority || "Medium"
+    );
+
+    if (updatedPriority === null) return;
+
+    const priorityInput = updatedPriority.trim().toLowerCase();
+
+    const priorityMap = {
+        high: "High",
+        medium: "Medium",
+        low: "Low"
+    };
+
+    if (!priorityMap[priorityInput]) {
+        alert("Please enter High, Medium, or Low.");
+        return;
+    }
+
+    const updatedDeadline = prompt(
+        "Enter deadline (YYYY-MM-DD), or leave empty:",
+        getTaskDate(task)
+            ? String(getTaskDate(task)).slice(0, 10)
+            : ""
+    );
+
+    if (updatedDeadline === null) return;
+
+    const deadline = updatedDeadline.trim();
+
+    if (deadline) {
+        const parsedDate = getDateOnly(deadline);
+
+        if (!parsedDate || parsedDate < getToday()) {
+            alert("Please enter a valid date (today or future).");
+            return;
+        }
+    }
+
+    const payload = {
+        task: taskName,
+        priority: priorityMap[priorityInput],
+        endDate: deadline || null
+    };
+
+    try {
+        const updatedTask = await apiRequest(
+            `${API_URL}/${encodeURIComponent(getTaskId(task))}`,
+            {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            }
+        );
+
+        await loadTasks();
+
+        if (updatedTask) {
+            alert("Task updated successfully!");
+        }
+
+    } catch (error) {
+        console.error("EDIT TASK ERROR:", error);
+        alert(error.message || "Unable to update task.");
     }
 }
 
-checkLogin();
+/* COMPLETE / UNCOMPLETE TASK */
+async function toggleTaskCompletion(task) {
+    const newStatus = !isTaskCompleted(task);
 
-// CHECK REMINDERS WHILE WEBSITE IS OPEN
-setInterval(function() {
-    if (getToken()) {
-        checkBrowserReminders();
-        displayTasks();
+    try {
+        await apiRequest(
+            `${API_URL}/${encodeURIComponent(getTaskId(task))}`,
+            {
+                method: "PATCH",
+                body: JSON.stringify({
+                    completed: newStatus
+                })
+            }
+        );
+
+        await loadTasks();
+
+        alert(
+            newStatus
+                ? "Task completed successfully!"
+                : "Task moved back to pending!"
+        );
+
+    } catch (error) {
+        console.error("COMPLETE TASK ERROR:", error);
+        alert(error.message || "Unable to update task.");
     }
-}, 60000);
+}
+
+/* DELETE TASK */
+async function deleteTask(task) {
+    const confirmed = confirm(
+        `Are you sure you want to delete "${getTaskName(task)}"?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+        await apiRequest(
+            `${API_URL}/${encodeURIComponent(getTaskId(task))}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        await loadTasks();
+        alert("Task deleted successfully!");
+
+    } catch (error) {
+        console.error("DELETE TASK ERROR:", error);
+        alert(error.message || "Unable to delete task.");
+    }
+}
+
+/* SEARCH AND FILTER */
+if (taskSearch) {
+    taskSearch.addEventListener("input", renderTasks);
+}
+
+if (taskFilter) {
+    taskFilter.addEventListener("change", renderTasks);
+}
+
+/* DASHBOARD STATISTICS */
+function updateStatistics() {
+    const total = tasks.length;
+
+    const completed = tasks.filter(
+        task => isTaskCompleted(task)
+    ).length;
+
+    const pending = total - completed;
+
+    const productivity = total > 0
+        ? Math.round((completed / total) * 100)
+        : 0;
+
+    if (totalTasks) totalTasks.textContent = total;
+    if (completedTasks) completedTasks.textContent = completed;
+    if (pendingTasks) pendingTasks.textContent = pending;
+
+    if (productivityValue) {
+        productivityValue.textContent = `${productivity}%`;
+    }
+}
+
+/* BROWSER NOTIFICATIONS */
+async function requestNotificationPermission() {
+    if (!("Notification" in window)) {
+        alert("Your browser does not support notifications.");
+        return;
+    }
+
+    if (Notification.permission === "granted") {
+        alert("Browser notifications are already enabled.");
+        return;
+    }
+
+    if (Notification.permission === "denied") {
+        alert("Notifications are blocked. Enable them in browser settings.");
+        return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission === "granted") {
+        alert("Browser notifications enabled successfully!");
+    } else {
+        alert("Notification permission was not granted.");
+    }
+}
+
+if (notificationButton) {
+    notificationButton.addEventListener(
+        "click",
+        requestNotificationPermission
+    );
+}
+
+/* DEADLINE REMINDER SYSTEM */
+function sendDeadlineNotifications() {
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+
+    tasks.forEach(task => {
+        if (isTaskCompleted(task)) return;
+
+        const deadline = getTaskDate(task);
+        if (!deadline) return;
+
+        const days = getDaysDifference(deadline);
+
+        if (days > 1) return;
+
+        const taskId = getTaskId(task);
+        const reminderKey = `task-reminder-${taskId}-${todayKey}`;
+
+        if (sessionStorage.getItem(reminderKey)) return;
+
+        let message = "";
+
+        if (days < 0) {
+            message = "This task is overdue. Please complete it.";
+        } else if (days === 0) {
+            message = "This task is due today!";
+        } else {
+            message = "This task is due tomorrow.";
+        }
+
+        new Notification("Student Task Manager", {
+            body: `${getTaskName(task)} - ${message}`
+        });
+
+        sessionStorage.setItem(reminderKey, "sent");
+    });
+}
+
+function updateDeadlineMessage() {
+    if (!deadlineMessage) return;
+
+    const pendingWithDeadline = tasks.filter(task =>
+        !isTaskCompleted(task) && getTaskDate(task)
+    );
+
+    const overdue = pendingWithDeadline.filter(task =>
+        getDaysDifference(getTaskDate(task)) < 0
+    ).length;
+
+    const dueToday = pendingWithDeadline.filter(task =>
+        getDaysDifference(getTaskDate(task)) === 0
+    ).length;
+
+    if (overdue > 0) {
+        deadlineMessage.textContent =
+            `${overdue} overdue task(s) need your attention.`;
+
+        deadlineMessage.style.color = "#e45565";
+
+    } else if (dueToday > 0) {
+        deadlineMessage.textContent =
+            `${dueToday} task(s) are due today.`;
+
+        deadlineMessage.style.color = "#e9a23b";
+
+    } else {
+        deadlineMessage.textContent =
+            "Stay organized and complete your tasks on time.";
+
+        deadlineMessage.style.color = "";
+    }
+}
+
+/* REMINDER INTERVAL */
+function startReminderSystem() {
+    stopReminderSystem();
+
+    sendDeadlineNotifications();
+    updateDeadlineMessage();
+
+    reminderInterval = setInterval(() => {
+        sendDeadlineNotifications();
+        updateDeadlineMessage();
+    }, 60000);
+}
+
+function stopReminderSystem() {
+    if (reminderInterval) {
+        clearInterval(reminderInterval);
+        reminderInterval = null;
+    }
+}
+
+/* INITIALIZE APPLICATION */
+async function initializeApp() {
+    const savedToken = localStorage.getItem("token");
+    const savedUser = localStorage.getItem("user");
+
+    if (!savedToken || !savedUser) {
+        showLoginPage();
+        return;
+    }
+
+    try {
+        currentUser = JSON.parse(savedUser);
+        authToken = savedToken;
+
+        showDashboard();
+
+        await loadTasks();
+        startReminderSystem();
+
+    } catch (error) {
+        console.error("Application initialization error:", error);
+        logout();
+    }
+}
+
+/* START APPLICATION */
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeApp);
+} else {
+    initializeApp();
+}
