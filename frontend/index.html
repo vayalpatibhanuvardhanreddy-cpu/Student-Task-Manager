@@ -1,137 +1,251 @@
-
+```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Task Manager</title>
+    <meta name="theme-color" content="#f5f6fc">
+    <title>Student Task Manager | Dashboard</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <header>
-        <h1>Student Task Manager</h1>
-        <p>Manage your daily tasks easily</p>
-    </header>
-
-    <main>
-
-        <!-- LOGIN SECTION -->
-        <section id="loginSection" class="task-container">
-            <h2>Login</h2>
+    <!-- LOGIN SECTION -->
+    <section id="loginSection" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="brand-logo">STM</div>
+            <h1>Welcome Back!</h1>
+            <p class="auth-subtitle">Login to manage your daily tasks.</p>
 
             <form id="loginForm">
-                <input type="email" id="loginEmail"
-                    placeholder="Enter your email" required>
+                <label for="loginEmail">Email Address</label>
+                <input type="email" id="loginEmail" placeholder="Enter your email" required>
 
-                <input type="password" id="loginPassword"
-                    placeholder="Enter your password" required>
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" placeholder="Enter your password" required>
 
-                <button type="submit">Login</button>
+                <button type="submit" class="primary-btn">Login to Dashboard</button>
             </form>
 
-            <p id="loginMessage"></p>
+            <p id="loginMessage" class="message"></p>
 
-            <p>
+            <p class="auth-switch">
                 Don't have an account?
-                <button type="button" id="showRegister">
-                    Register
-                </button>
+                <button type="button" id="showRegister" class="text-btn">Create Account</button>
             </p>
-        </section>
+        </div>
+    </section>
 
-        <!-- REGISTER SECTION -->
-        <section id="registerSection" class="task-container" hidden>
-            <h2>Create Account</h2>
+    <!-- REGISTER SECTION -->
+    <section id="registerSection" class="auth-wrapper" hidden>
+        <div class="auth-card">
+            <div class="brand-logo">STM</div>
+            <h1>Create Account</h1>
+            <p class="auth-subtitle">Start organizing your student life.</p>
 
             <form id="registerForm">
-                <input type="text" id="registerName"
-                    placeholder="Enter your name" required>
+                <label for="registerName">Full Name</label>
+                <input type="text" id="registerName" placeholder="Enter your name" required>
 
-                <input type="email" id="registerEmail"
-                    placeholder="Enter your email" required>
+                <label for="registerEmail">Email Address</label>
+                <input type="email" id="registerEmail" placeholder="Enter your email" required>
 
-                <input type="password" id="registerPassword"
-                    placeholder="Create password" required>
+                <label for="registerPassword">Password</label>
+                <input type="password" id="registerPassword" placeholder="Create password" required>
 
-                <button type="submit">Create Account</button>
+                <button type="submit" class="primary-btn">Create Account</button>
             </form>
 
-            <p id="registerMessage"></p>
+            <p id="registerMessage" class="message"></p>
 
-            <p>
+            <p class="auth-switch">
                 Already have an account?
-                <button type="button" id="showLogin">
-                    Login
-                </button>
+                <button type="button" id="showLogin" class="text-btn">Login</button>
             </p>
-        </section>
+        </div>
+    </section>
 
-        <!-- TASK DASHBOARD -->
-        <section id="dashboardSection" class="task-container" hidden>
+    <!-- DASHBOARD -->
+    <section id="dashboardSection" hidden>
+        <div class="dashboard-layout">
 
-            <h2>My Tasks</h2>
-
-            <p id="welcomeMessage"></p>
-
-            <!-- TASK STATISTICS -->
-            <div class="stats-container">
-
-                <div class="stat-card">
-                    <h3>Total Tasks</h3>
-                    <p id="totalTasks">0</p>
+            <!-- SIDEBAR -->
+            <aside class="sidebar">
+                <div class="sidebar-brand">
+                    <div class="brand-logo small-logo">STM</div>
+                    <div>
+                        <h2>StudentHub</h2>
+                        <span>Task Manager</span>
+                    </div>
                 </div>
 
-                <div class="stat-card">
-                    <h3>Completed</h3>
-                    <p id="completedTasks">0</p>
+                <p class="nav-heading">MENU</p>
+
+                <nav class="sidebar-nav">
+                    <a href="#dashboardHome" class="nav-item active">
+                        <span>▦</span> Dashboard
+                    </a>
+                    <a href="#taskSection" class="nav-item">
+                        <span>✓</span> My Tasks
+                    </a>
+                </nav>
+
+                <div class="sidebar-bottom">
+                    <div class="sidebar-profile">
+                        <div class="profile-avatar">B</div>
+                        <div>
+                            <strong id="sidebarUserName">Student</strong>
+                            <span>My Account</span>
+                        </div>
+                    </div>
+
+                    <button type="button" id="logoutButton" class="logout-btn">
+                        ↪ Logout
+                    </button>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main class="dashboard-main">
+
+                <!-- TOP BAR -->
+                <div class="topbar">
+                    <div>
+                        <p class="topbar-label">STUDENT WORKSPACE</p>
+                        <h2>My Dashboard</h2>
+                    </div>
+
+                    <div class="topbar-actions">
+                        <button type="button" id="notificationButton" class="theme-toggle">
+                            🔔 Enable Notifications
+                        </button>
+
+                        <button type="button" id="themeToggle"
+                            class="theme-toggle" aria-label="Toggle dark mode">
+                            <span id="themeIcon">🌙</span>
+                            <span id="themeText">Dark Mode</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="stat-card">
-                    <h3>Pending</h3>
-                    <p id="pendingTasks">0</p>
-                </div>
+                <!-- WELCOME -->
+                <section id="dashboardHome" class="welcome-section">
+                    <div>
+                        <p class="welcome-label">YOUR PERSONAL WORKSPACE</p>
+                        <h1 id="welcomeMessage">Welcome back!</h1>
+                        <p>Stay organized, stay productive and achieve your goals.</p>
+                    </div>
+                    <div class="welcome-icon">ॐ</div>
+                </section>
 
-            </div>
+                <!-- STATISTICS -->
+                <section class="stats-container">
+                    <div class="stat-card total-card">
+                        <div class="stat-top">
+                            <span>Total Tasks</span>
+                            <span class="stat-icon">▤</span>
+                        </div>
+                        <p id="totalTasks">0</p>
+                        <small>All your tasks</small>
+                    </div>
 
-            <!-- ADD TASK -->
-            <div class="task-input-container">
+                    <div class="stat-card completed-card">
+                        <div class="stat-top">
+                            <span>Completed</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <p id="completedTasks">0</p>
+                        <small>Successfully finished</small>
+                    </div>
 
-                <input type="text" id="taskInput"
-                    placeholder="Enter your task">
+                    <div class="stat-card pending-card">
+                        <div class="stat-top">
+                            <span>Pending</span>
+                            <span class="stat-icon">◷</span>
+                        </div>
+                        <p id="pendingTasks">0</p>
+                        <small>Waiting to complete</small>
+                    </div>
 
-                <label for="taskPriority">Priority</label>
+                    <div class="stat-card progress-card">
+                        <div class="stat-top">
+                            <span>Productivity</span>
+                            <span class="stat-icon">↗</span>
+                        </div>
+                        <p id="productivityValue">0%</p>
+                        <small>Completion rate</small>
+                    </div>
+                </section>
 
-                <select id="taskPriority">
-                    <option value="Low">Low Priority</option>
-                    <option value="Medium" selected>Medium Priority</option>
-                    <option value="High">High Priority</option>
-                </select>
+                <!-- TASK SECTION -->
+                <section id="taskSection" class="task-panel">
+                    <div class="section-heading">
+                        <div>
+                            <p class="panel-label">STAY ON TRACK</p>
+                            <h2>My Tasks</h2>
+                            <p class="panel-description">
+                                Manage your daily goals and activities.
+                            </p>
+                        </div>
+                    </div>
 
-                <button type="button" id="addButton">
-                    Add Task
-                </button>
+                    <!-- ADD TASK -->
+                    <div class="task-input-container">
+                        <div class="task-input-field">
+                            <label for="taskInput">New Task</label>
+                            <input type="text" id="taskInput"
+                                placeholder="What do you need to accomplish?">
+                        </div>
 
-            </div>
+                        <div class="priority-field">
+                            <label for="taskPriority">Priority</label>
+                            <select id="taskPriority">
+                                <option value="Low">Low Priority</option>
+                                <option value="Medium" selected>Medium Priority</option>
+                                <option value="High">High Priority</option>
+                            </select>
+                        </div>
 
-            <!-- TASK LIST -->
-            <ul id="taskList"></ul>
+                        <!-- DEADLINE FIELD -->
+                        <div class="priority-field">
+                            <label for="taskEndDate">Deadline</label>
+                            <input type="date" id="taskEndDate">
+                        </div>
 
-            <!-- LOGOUT -->
-            <button type="button" id="logoutButton">
-                Logout
-            </button>
+                        <button type="button" id="addButton" class="primary-btn add-btn">
+                            + Add Task
+                        </button>
+                    </div>
 
-            <!-- CREATOR NAME -->
-            <footer class="dashboard-footer">
-                <p>Bhanu Vayalpati</p>
-            </footer>
+                    <p id="deadlineMessage" class="message"></p>
 
-        </section>
+                    <!-- SEARCH AND FILTER -->
+                    <div class="task-toolbar">
+                        <input type="search" id="taskSearch"
+                            placeholder="Search your tasks...">
 
-    </main>
+                        <select id="taskFilter">
+                            <option value="All">All Tasks</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+
+                    <!-- TASK LIST -->
+                    <ul id="taskList"></ul>
+                </section>
+
+                <!-- FOOTER -->
+                <footer class="dashboard-footer">
+                    <p>Designed & Developed by <strong>Bhanu Vayalpati</strong></p>
+                    <span>Student Task Manager</span>
+                </footer>
+
+            </main>
+        </div>
+    </section>
 
     <script src="script.js"></script>
-
 </body>
 </html>
+```

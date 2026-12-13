@@ -19,6 +19,23 @@ const taskSchema = new mongoose.Schema({
         default: "Medium"
     },
 
+    // Task deadline
+    endDate: {
+        type: Date,
+        default: null
+    },
+
+    // Reminder tracking
+    reminderOneDaySent: {
+        type: Boolean,
+        default: false
+    },
+
+    reminderDueDateSent: {
+        type: Boolean,
+        default: false
+    },
+
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
